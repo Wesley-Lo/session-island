@@ -51,6 +51,7 @@ function initialState(sessionId) {
     turn: 'idle', // idle | working | done | error | interrupted | ended
     activity: null, // what a working turn is doing
     pending: {}, // agent -> tool waiting on the user
+    askedAt: 0,
     startedAt: null,
     endedAt: null,
     updatedAt: 0,
@@ -68,6 +69,10 @@ function reduce(prev, e) {
   const finish = (turn) => {
     if (s.turn === 'working') s.endedAt = e.t;
     s.turn = turn;
+  };
+  const ask = (what, agent = who) => {
+    s.pending[agent] = what;
+    s.askedAt = e.t;
   };
   const start = () => Object.assign(s, { turn: 'working', activity: 'thinking', startedAt: e.t, endedAt: null, error: null });
   // Claude can resume by itself (background work finished, usage limit reset)
@@ -94,19 +99,19 @@ function reduce(prev, e) {
       break;
     case 'PreToolUse':
       resume();
-      if (ASKS.includes(e.detail)) s.pending[who] = e.detail;
+      if (ASKS.includes(e.detail)) ask(e.detail);
       else if (who === MAIN) s.activity = ACTIVITY[e.detail] || 'working';
       break;
     case 'PermissionRequest':
       resume();
-      s.pending[who] = e.detail || 'tool';
+      ask(e.detail || 'tool');
       break;
     case 'Notification':
       if (e.detail === 'elicitation_response') {
         if (String(s.pending[MAIN]).startsWith('elicitation')) delete s.pending[MAIN];
       }
       // A permission_prompt repeats a PermissionRequest that is already pending.
-      else if (e.detail !== 'permission_prompt' || !Object.keys(s.pending).length) s.pending[MAIN] = e.detail;
+      else if (e.detail !== 'permission_prompt' || !Object.keys(s.pending).length) ask(e.detail, MAIN);
       break;
     case 'PostToolBatch':
       delete s.pending[who];
@@ -155,6 +160,13 @@ function settleDead(s) {
   };
 }
 
+// No hook says that the user answered, only that the tool finished, which can be
+// much later. Claude Code's own record turns busy as soon as they answer.
+function settleAnswered(s, record) {
+  const answered = record && record.sessionId === s.sessionId && record.status === 'busy' && record.statusUpdatedAt > s.askedAt;
+  return answered ? { ...s, pending: {} } : s;
+}
+
 function waitingFor(pending) {
   const tools = Object.values(pending).map(String);
   if (!tools.length) return null;
@@ -184,4 +196,4 @@ function snapshot(s, now = Date.now()) {
   return out;
 }
 
-module.exports = { STALE_MS, toEntry, initialState, reduce, settleDead, snapshot };
+module.exports = { STALE_MS, toEntry, initialState, reduce, settleDead, settleAnswered, snapshot };

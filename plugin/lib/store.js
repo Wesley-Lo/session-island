@@ -3,7 +3,8 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { STALE_MS, initialState, reduce, settleDead } = require('./state');
+const records = require('./records');
+const { STALE_MS, initialState, reduce, settleDead, settleAnswered } = require('./state');
 
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -72,8 +73,10 @@ function loadAll(cache = new Map()) {
       if (err.code === 'ENOENT') hit = null;
     }
     if (hit && hit.state) {
-      const { pid } = hit.state;
-      states.push(pid && !isAlive(pid) ? settleDead(hit.state) : hit.state);
+      let { state } = hit;
+      if (state.pid && !isAlive(state.pid)) state = settleDead(state);
+      else if (state.pid && Object.keys(state.pending).length) state = settleAnswered(state, records.read(state.pid));
+      states.push(state);
     }
   }
   return states.sort((a, b) => b.updatedAt - a.updatedAt);

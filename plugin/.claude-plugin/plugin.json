@@ -1,6 +1,6 @@
 {
   "name": "session-island",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "GPL-3.0-only",
   "description": "Shows Claude Code session status on the iPhone Dynamic Island, through your own encrypted relay"
 }

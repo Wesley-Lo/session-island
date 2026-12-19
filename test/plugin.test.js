@@ -306,3 +306,24 @@ test('a session waiting for the user is not hidden by a busier one', (t) => {
   hook(env, { hook_event_name: 'PostToolBatch', session_id: 'busy', cwd: '/p' });
   assert.strictEqual(island(env).sessionId, 'busy');
 });
+
+test('an answered prompt stops waiting before the tool has finished', (t) => {
+  const env = { ...tempHome(t), CLAUDE_PID: String(process.pid) };
+  const records = path.join(env.CLAUDE_CONFIG_DIR, 'sessions');
+  const record = (r) => { fs.mkdirSync(records, { recursive: true }); fs.writeFileSync(path.join(records, process.pid + '.json'), JSON.stringify(r)); };
+  const status = () => island(env).status;
+  hook(env, { hook_event_name: 'UserPromptSubmit', session_id: 'q', cwd: '/p' });
+  record({ sessionId: 'q', status: 'busy', statusUpdatedAt: Date.now() }); // still from before the question
+  hook(env, { hook_event_name: 'PreToolUse', session_id: 'q', cwd: '/p', tool_name: 'Bash' });
+  hook(env, { hook_event_name: 'PermissionRequest', session_id: 'q', cwd: '/p', tool_name: 'Bash' });
+  assert.strictEqual(status(), 'waiting');
+  record({ sessionId: 'q', status: 'waiting', statusUpdatedAt: Date.now() });
+  assert.strictEqual(status(), 'waiting');
+  record({ sessionId: 'other', status: 'busy', statusUpdatedAt: Date.now() });
+  assert.strictEqual(status(), 'waiting');
+  record({ sessionId: 'q', status: 'busy', statusUpdatedAt: Date.now() });
+  assert.strictEqual(status(), 'working');
+  assert.strictEqual(island(env).activity, 'running');
+  fs.writeFileSync(path.join(records, process.pid + '.json'), 'damaged');
+  assert.strictEqual(status(), 'waiting'); // falls back to the hooks
+});

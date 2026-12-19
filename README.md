@@ -1,6 +1,6 @@
 # Session Island
 
-Never leave Claude Code waiting on a permission prompt overnight.
+See when Claude Code needs you, without going back to your desk.
 
 <table>
   <tr>
@@ -18,12 +18,28 @@ Never leave Claude Code waiting on a permission prompt overnight.
 
 See what Claude Code is doing on your iPhone's Dynamic Island: working, waiting
 for you, done, failed, crashed and more, with a running timer. Tap it to open the
-session in the Claude app.
+session in the Claude app (requires starting Claude Code with
+`claude --remote-control`).
 
 Free, no Mac and no paid Apple account needed. You do need to be comfortable
 with git and a terminal.
 
 > Unofficial. Not made, endorsed or supported by Anthropic.
+
+**Before you start**
+
+- Setup involves Sideloadly and Cloudflare, and GitHub Actions if you build the app
+  yourself.
+- With a free Apple ID, you need to reinstall the app every 7 days.
+- iOS ends the Live Activity after 8 hours. Open the app to restart it.
+- It shows status only. You approve prompts in the Claude app or your terminal.
+
+## Why not just use Claude's notifications?
+
+You can, and they work well. Claude Code's Remote Control can send a push when it
+needs you or finishes. Session Island adds a live status you can check at a glance,
+including working, failed and crashed, with a timer. Auto mode also cuts down on
+permission prompts, but sessions can still stop, fail or finish while you are away.
 
 ## How it works
 
@@ -42,13 +58,19 @@ Cloudflare can see when you and your phone connect, and from where.
 - Claude Code, Node.js 22.19 or later and git. Only Windows has been tested.
 - An iPhone with a Dynamic Island on iOS 17 or later. Others show the Lock Screen
   card only.
-- Free GitHub, Cloudflare and Apple accounts
+- Free Cloudflare and Apple accounts
 - [Sideloadly](https://sideloadly.io) (Windows or macOS) and a USB cable. On
   Windows it needs iTunes and iCloud from Apple's website, not the Microsoft Store.
 
 ## Set it up
 
-### 1. Build the iPhone app
+### 1. Get the iPhone app
+
+Download `SessionIsland.ipa` from the
+[latest release](https://github.com/Wesley-Lo/session-island/releases/latest). It
+is unsigned: Sideloadly signs it with your own Apple ID.
+
+Or build it yourself, which needs a free GitHub account:
 
 1. Fork this repository and open **Actions** in your fork. Turn workflows on.
 2. Choose **iPhone app**, then **Run workflow**.
@@ -69,14 +91,13 @@ renew it.
 
 ### 3. Put your relay online
 
-    git clone <address of your fork>
+    git clone https://github.com/Wesley-Lo/session-island.git
     cd session-island/relay
     npx wrangler@4 login
     npx wrangler@4 deploy
     cd ..
 
-If you renamed your fork, use that folder name. If PowerShell says running scripts
-is disabled, type `npx.cmd` instead of `npx`.
+If PowerShell says running scripts is disabled, type `npx.cmd` instead of `npx`.
 
 The first time, wrangler asks to register a workers.dev subdomain. Answer yes and
 pick any free name. At the end it prints an address ending in `workers.dev`. Keep
@@ -139,7 +160,8 @@ often block this. That code also holds your computer's name and local addresses.
 
 ## Known limits
 
-- After you approve a tool, the island says `Approve?` until that tool finishes.
+- `Approve?` goes away when you answer, thanks to a status file that Claude Code
+  does not document. If that file changes, it stays until the tool finishes.
 - Icons move at one frame per second, because iOS stops normal animations there.
 - Pressing Esc right after Enter leaves the status on working until your next
   prompt.
