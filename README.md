@@ -1,5 +1,21 @@
 # Session Island
 
+Never leave Claude Code waiting on a permission prompt overnight.
+
+<table>
+  <tr>
+    <td width="62%">
+      <p><b>Working</b></p>
+      <img src="docs/island-working.png" alt="Dynamic Island with a prompt icon and a running timer">
+      <p><b>Needs you</b></p>
+      <img src="docs/island-approve.png" alt="Dynamic Island with a question mark and the word Approve?">
+    </td>
+    <td width="38%">
+      <img src="docs/app.png" alt="The app showing that Claude Code is waiting for approval, with a timer">
+    </td>
+  </tr>
+</table>
+
 See what Claude Code is doing on your iPhone's Dynamic Island: working, waiting
 for you, done, failed, crashed and more, with a running timer. Tap it to open the
 session in the Claude app.
