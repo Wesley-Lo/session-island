@@ -1,0 +1,46 @@
+name: iPhone app
+on:
+  push:
+    paths: [ios/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      # Unsigned on purpose: Sideloadly signs it with your Apple ID on your PC.
+      - name: Build
+        run: >
+          xcodebuild build
+          -project SessionIsland.xcodeproj
+          -scheme SessionIsland
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+      - name: Package
+        run: |
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/SessionIsland.app build/Payload/
+          test -d build/Payload/SessionIsland.app/PlugIns/SessionIslandWidget.appex
+          for font in Fonts/*.ttf; do
+            test -f "build/Payload/SessionIsland.app/PlugIns/SessionIslandWidget.appex/$(basename "$font")"
+          done
+          cd build && zip -qry SessionIsland.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SessionIsland
+          path: ios/build/SessionIsland.ipa
+          if-no-files-found: error
+          retention-days: 14

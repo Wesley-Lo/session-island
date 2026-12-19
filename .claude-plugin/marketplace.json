@@ -1,0 +1,12 @@
+{
+  "name": "session-island",
+  "description": "Claude Code status for the iPhone Dynamic Island",
+  "owner": { "name": "session-island" },
+  "plugins": [
+    {
+      "name": "session-island",
+      "source": "./plugin",
+      "description": "Shows Claude Code session status on the iPhone Dynamic Island, through your own encrypted relay"
+    }
+  ]
+}
