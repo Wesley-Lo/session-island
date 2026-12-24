@@ -4,6 +4,7 @@ const path = require('path');
 
 const MAIN = 'main';
 const STALE_MS = 30 * 60 * 1000;
+const REMOTE_ID = /^session_\w+$/;
 
 // What Claude is doing, by tool. Anything else (MCP tools) is just "working".
 const ASKS = ['AskUserQuestion', 'ExitPlanMode'];
@@ -25,7 +26,7 @@ function toEntry(input, { projectDir, pid, remoteId, now = Date.now() } = {}) {
   };
   if (input.agent_id) entry.agent = input.agent_id;
   if (Number(pid) > 0) entry.pid = Number(pid);
-  if (/^session_\w+$/.test(remoteId || '')) entry.remote = remoteId;
+  if (REMOTE_ID.test(remoteId || '')) entry.remote = remoteId;
 
   if (event === 'SessionStart') entry.detail = input.source;
   else if (event === 'PreToolUse' || event === 'PermissionRequest') entry.detail = input.tool_name;
@@ -160,6 +161,13 @@ function settleDead(s) {
   };
 }
 
+// Claude Code does not always tell the hooks about Remote Control, for example
+// when it is turned on later. The session's own record has the link too.
+function settleLink(s, record) {
+  const id = record && record.sessionId === s.sessionId ? record.bridgeSessionId : null;
+  return REMOTE_ID.test(id || '') ? { ...s, remote: id } : s;
+}
+
 // No hook says that the user answered, only that the tool finished, which can be
 // much later. Claude Code's own record turns busy as soon as they answer.
 function settleAnswered(s, record) {
@@ -196,4 +204,4 @@ function snapshot(s, now = Date.now()) {
   return out;
 }
 
-module.exports = { STALE_MS, toEntry, initialState, reduce, settleDead, settleAnswered, snapshot };
+module.exports = { STALE_MS, toEntry, initialState, reduce, settleDead, settleAnswered, settleLink, snapshot };

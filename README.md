@@ -18,8 +18,7 @@ See when Claude Code needs you, without going back to your desk.
 
 See what Claude Code is doing on your iPhone's Dynamic Island: working, waiting
 for you, done, failed, crashed and more, with a running timer. Tap it to open the
-session in the Claude app (requires starting Claude Code with
-`claude --remote-control`).
+session in the Claude app, where you can approve (requires Remote Control).
 
 Free, no Mac and no paid Apple account needed. You do need to be comfortable
 with git and a terminal.
@@ -125,7 +124,8 @@ the link below it. Run these commands yourself rather than asking Claude to, so
 the code does not end up in a chat.
 
 To open sessions by tapping the island, start Claude Code with
-`claude --remote-control`.
+`claude --remote-control`, or type `/remote-control` in a session that is already
+open. Without it there is no link to open, and the app tells you so.
 
 ## If the island does not update
 

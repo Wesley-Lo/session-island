@@ -249,6 +249,37 @@ test('the session link is present only while Remote Control is connected', (t) =
   assert.strictEqual(send(''), undefined);
 });
 
+// Remote Control turned on later, or in the desktop app: hooks are not told.
+test('the link comes from the session record when hooks do not have it', (t) => {
+  const env = { ...tempHome(t), CLAUDE_PID: String(process.pid) };
+  const records = path.join(env.CLAUDE_CONFIG_DIR, 'sessions');
+  const record = (r) => fs.writeFileSync(path.join(records, process.pid + '.json'), JSON.stringify(r));
+  fs.mkdirSync(records, { recursive: true });
+  hook(env, { hook_event_name: 'UserPromptSubmit', session_id: 'l', cwd: '/p' });
+  hook(env, { hook_event_name: 'PermissionRequest', session_id: 'l', cwd: '/p', tool_name: 'Write' });
+  assert.strictEqual(island(env).url, undefined);
+  record({ sessionId: 'l', bridgeSessionId: 'session_New' });
+  assert.strictEqual(island(env).status, 'waiting');
+  assert.strictEqual(island(env).url, 'https://claude.ai/code/session_New');
+  record({ sessionId: 'other', bridgeSessionId: 'session_New' });
+  assert.strictEqual(island(env).url, undefined);
+  record({ sessionId: 'l', bridgeSessionId: 'https://evil.example' });
+  assert.strictEqual(island(env).url, undefined);
+});
+
+test('an unopened spare session does not take over the island', (t) => {
+  const env = tempHome(t);
+  const spare = { ...env, CLAUDE_PID: String(process.pid) };
+  const records = path.join(env.CLAUDE_CONFIG_DIR, 'sessions');
+  fs.mkdirSync(records, { recursive: true });
+  fs.writeFileSync(path.join(records, process.pid + '.json'), JSON.stringify({ sessionId: 'spare', spare: true }));
+  hook(env, { hook_event_name: 'UserPromptSubmit', session_id: 'mine', cwd: '/p' });
+  hook(spare, { hook_event_name: 'SessionStart', session_id: 'spare', cwd: '/p', source: 'startup' });
+  assert.strictEqual(island(env).sessionId, 'mine');
+  hook(spare, { hook_event_name: 'UserPromptSubmit', session_id: 'spare', cwd: '/p' });
+  assert.strictEqual(island(env).sessionId, 'spare');
+});
+
 test('activity follows what the main agent is doing', () => {
   const act = (...events) => run(PROMPT, ...events).activity;
   assert.strictEqual(act(), 'thinking');

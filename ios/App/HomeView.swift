@@ -61,15 +61,11 @@ struct HomeView: View {
 
     private func openSession() {
         // The Lock Screen card outlives its activity by up to four hours.
-        guard let state = (IslandController.current ?? IslandController.last)?.content.state else {
-            message = "This session is no longer available."
-            return
-        }
-        guard state.url != nil else { return }
-        if let url = state.sessionURL {
+        let shown = (IslandController.current ?? IslandController.last)?.content.state
+        if let url = shown?.sessionURL ?? connection.state?.sessionURL {
             openURL(url)
         } else {
-            message = "That is not a Claude Code session link."
+            message = "This session has no link, so it can't be opened from here. Type /remote-control in Claude Code to turn it on, then tap again."
         }
     }
 }
